@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Musa QA/QC ��� Checks Reference</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body { font-family: -apple-system, 'Segoe UI', Arial, sans-serif; max-width: 860px; margin: 40px auto; padding: 0 20px; color: #222; line-height: 1.55; }
+h1 { border-bottom: 3px solid #0a4fa3; padding-bottom: 8px; color: #0a4fa3; }
+h2 { border-bottom: 1px solid #ddd; padding-bottom: 4px; color: #0a4fa3; margin-top: 2em; }
+h3 { color: #b00020; margin-top: 1.5em; }
+code { background: #f4f4f4; padding: 1px 4px; border-radius: 3px; font-size: 0.92em; }
+table { border-collapse: collapse; margin: 12px 0; }
+th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+th { background: #eef4fa; }
+hr { border: 0; border-top: 1px solid #ddd; margin: 2em 0; }
+blockquote { border-left: 4px solid #0a4fa3; padding-left: 12px; color: #444; margin-left: 0; }
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Musa QA/QC ��� Checks Reference</h1>
+</header>
+<h1 id="musa-qaqc-checks-reference">Musa QA/QC — Checks reference</h1>
+<p>This document describes every check Musa QA/QC performs, how it is
+calculated, and which setting controls it.</p>
+<p>All thresholds can be changed in the <strong>Settings</strong> tab of
+the tool and are saved per project in
+<code>culvert_qa_settings.json</code>.</p>
+<hr />
+<h2 id="culvert-checks">Culvert checks</h2>
+<h3 id="perched-end-issue">Perched end (Issue)</h3>
+<p><strong>Finding:</strong> the invert at one end of the culvert sits
+<strong>above</strong> the ground sampled from the DEM by more than the
+perched threshold.</p>
+<p><strong>Calculation:</strong>
+<code>invert − DEM ground at (x,y) of the end node &gt; perched</code></p>
+<p><strong>Threshold:</strong>
+<code>Perched end: invert above ground more than (m)</code> — default
+<code>0.10</code>.</p>
+<p><strong>Why it matters:</strong> the outlet is hanging above ground,
+water drops from the culvert into open space. Scour, erosion, or simply
+bad geometry.</p>
+<p><strong>Recommendation:</strong> lower the invert to the natural bed,
+or add a drop structure.</p>
+<hr />
+<h3 id="buried-end-issue">Buried end (Issue)</h3>
+<p><strong>Finding:</strong> the invert at one end sits
+<strong>below</strong> the DEM ground by more than the buried
+threshold.</p>
+<p><strong>Calculation:</strong>
+<code>DEM ground − invert &gt; buried</code></p>
+<p><strong>Threshold:</strong>
+<code>Buried end: invert below ground more than (m)</code> — default
+<code>1.00</code>.</p>
+<p><strong>Why it matters:</strong> the culvert end is buried in the
+terrain; flow can’t enter / leave freely. Often a modelling error.</p>
+<p><strong>Recommendation:</strong> move the node to natural ground or
+confirm the fill is intended (then add a mesh level zone to represent
+it).</p>
+<hr />
+<h3 id="cover-over-soffit-issue">Cover over soffit (Issue)</h3>
+<p><strong>Finding:</strong> the ground above the soffit along the
+culvert alignment is less than the minimum required cover.</p>
+<p><strong>Calculation:</strong> cover is sampled from the DEM along the
+culvert’s point array at multiple stations. The minimum cover along the
+length is compared against the threshold.</p>
+<p><strong>Threshold:</strong>
+<code>Minimum cover over soffit (m)</code> — default
+<code>0.30</code>.</p>
+<p><strong>Why it matters:</strong> not enough cover over the top of the
+culvert can mean exposed structure under loading.</p>
+<p><strong>Recommendation:</strong> raise the road / fill, or lower the
+culvert invert.</p>
+<hr />
+<h3 id="road-overtopping-issue">Road / overtopping (Issue)</h3>
+<p><strong>Finding:</strong> the road (from the mesh level zone, or
+sampled hump in the DEM above the culvert) is below the soffit, or the
+max water level exceeds the road level.</p>
+<p><strong>Calculation:</strong> - Road level = mesh level zone level
+where the culvert passes under it, or the maximum DEM level in a window
+around the centre of the culvert that satisfies
+<code>hump ≥ hump threshold</code>. - Overtopping if
+<code>max water level at upstream node &gt; road level</code>.</p>
+<p><strong>Thresholds:</strong> -
+<code>Road in DEM: hump over culvert at least (m)</code> — default
+<code>0.30</code>. - Overtopping uses the computed road level directly
+(no extra threshold).</p>
+<p><strong>Why it matters:</strong> the road fails at this event — a
+serious finding.</p>
+<p><strong>Recommendation:</strong> increase the culvert capacity (size
+/ barrels), raise the road, or report overtopping for this event.</p>
+<hr />
+<h3 id="velocity-issue">Velocity (Issue)</h3>
+<p><strong>Finding:</strong> the maximum culvert velocity exceeds the
+threshold.</p>
+<p><strong>Calculation:</strong>
+<code>max(max_us_vel, max_ds_vel) &gt; velocity threshold</code>.</p>
+<p><strong>Threshold:</strong>
+<code>Maximum culvert velocity (m/s)</code> — default
+<code>5.0</code>.</p>
+<p><strong>Why it matters:</strong> scour at the outlet, erosion
+downstream.</p>
+<p><strong>Recommendation:</strong> add scour protection, upsize the
+culvert, or flatten the slope if geometry allows.</p>
+<hr />
+<h3 id="surcharge-check">Surcharge (Check)</h3>
+<p><strong>Finding:</strong> the maximum water depth inside the culvert
+exceeds the barrel height.</p>
+<p><strong>Calculation:</strong>
+<code>max(max_us_depth, max_ds_depth) &gt; height</code>.</p>
+<p><strong>Why it matters:</strong> the culvert runs full under pressure
+— may be fine if the road is not overtopped, or may indicate
+undersizing.</p>
+<p><strong>Recommendation:</strong> check capacity (larger size or extra
+barrel), or accept the surcharge if overtopping is not an issue.</p>
+<hr />
+<h3 id="reverse-flow-check">Reverse flow (Check)</h3>
+<p><strong>Finding:</strong> negative minimum flow at the upstream end
+of the culvert.</p>
+<p><strong>Calculation:</strong> <code>min_us_flow &lt; 0</code>.</p>
+<p><strong>Why it matters:</strong> flow reverses at the upstream side —
+usually a tailwater or boundary issue.</p>
+<p><strong>Recommendation:</strong> check tailwater / backwater
+conditions and the placement of the 2D line connect.</p>
+<hr />
+<h3 id="oscillation-check">Oscillation (Check)</h3>
+<p><strong>Finding:</strong> the hydrograph oscillates — frequent sign
+flips with large step-to-step jumps.</p>
+<p><strong>Calculation:</strong> - Count sign changes in the hydrograph.
+- Measure the largest single-step jump. - Flag if
+<code>swings &gt; N and largest jump &gt; jump threshold</code>.</p>
+<p><strong>Why it matters:</strong> numerical instability, not real
+hydraulics. Usually caused by too-coarse timestep, short 2D line
+connects, or bad headloss settings.</p>
+<p><strong>Recommendation:</strong> reduce the timestep, lengthen the 2D
+line connects, or check headloss settings.</p>
+<hr />
+<h3 id="mesh-level-zone-warning-check">Mesh level zone warning
+(Check)</h3>
+<p><strong>Finding:</strong> the terrain (DEM) under a mesh level zone
+polygon varies by more than the allowed range.</p>
+<p><strong>Calculation:</strong>
+<code>max DEM − min DEM under polygon &gt; zone range warning</code>.</p>
+<p><strong>Why it matters:</strong> a single fixed level may not
+represent the true ground well — the zone may be too large.</p>
+<p><strong>Recommendation:</strong> split the zone or use a “Specify”
+zone with vertex levels.</p>
+<hr />
+<h3 id="outside-dem-no-cover-in-dem-check">Outside DEM / no cover in DEM
+(Check)</h3>
+<p><strong>Finding:</strong> the culvert end is outside the DEM
+coverage, or the DEM is missing above the culvert.</p>
+<p><strong>Why it matters:</strong> we can’t verify perched / buried /
+cover without ground data.</p>
+<p><strong>Recommendation:</strong> extend the DEM or add a clipped tile
+covering the culvert area.</p>
+<hr />
+<h2 id="d-bridge-checks">2D bridge checks</h2>
+<h3 id="only-one-face-modelled-check">Only one face modelled
+(Check)</h3>
+<p><strong>Finding:</strong> one bridge has only a US or only a DS face
+modelled.</p>
+<p><strong>Why it matters:</strong> flow through the opening cannot be
+computed correctly with one face only.</p>
+<p><strong>Recommendation:</strong> add the matching face so US and DS
+are both present.</p>
+<hr />
+<h3 id="us-ds-opening-mismatch-check">US / DS opening mismatch
+(Check)</h3>
+<p><strong>Finding:</strong> the US and DS openings at the same bridge
+have different bed levels or heights by more than the tolerance.</p>
+<p><strong>Threshold:</strong>
+<code>Bridge: US / DS opening difference over (m)</code> — default
+<code>0.3</code>.</p>
+<p><strong>Recommendation:</strong> make the two faces describe the same
+opening (bed and height).</p>
+<hr />
+<h3 id="wall-under-the-opening-check">Wall under the opening
+(Check)</h3>
+<p><strong>Finding:</strong> the base of the linear structure wall sits
+above the bed of the opening by more than the threshold — effectively a
+raised floor blocking flow.</p>
+<p><strong>Threshold:</strong>
+<code>Bridge: wall under the opening higher than (m)</code> — default
+<code>0.5</code>.</p>
+<p><strong>Recommendation:</strong> confirm the raised floor is intended
+(e.g. mesh level zone raises the ground); if not, lower Z so water can
+pass under.</p>
+<hr />
+<h3 id="freeboard-under-the-soffit-check">Freeboard under the soffit
+(Check)</h3>
+<p><strong>Finding:</strong> the max water level comes within the
+freeboard threshold of the lowest soffit.</p>
+<p><strong>Calculation:</strong>
+<code>lowest soffit − max water level &lt; freeboard</code>.</p>
+<p><strong>Threshold:</strong>
+<code>Bridge: freeboard under the lowest soffit at least (m)</code> —
+default <code>0.5</code>.</p>
+<p><strong>Recommendation:</strong> increase the opening height, raise
+the deck, or verify the levels.</p>
+<hr />
+<h3 id="pressure-flow-check">Pressure flow (Check)</h3>
+<p><strong>Finding:</strong> the max water level exceeds the soffit —
+flow passes under pressure.</p>
+<p><strong>Recommendation:</strong> check the opening height and the
+deck level, consider a larger opening.</p>
+<hr />
+<h3 id="overtopping-issue">Overtopping (Issue)</h3>
+<p><strong>Finding:</strong> the max water level exceeds the deck
+level.</p>
+<p><strong>Recommendation:</strong> increase the opening, raise the
+deck, or report overtopping for this event.</p>
+<hr />
+<h3 id="pond-back-check">Pond-back (Check)</h3>
+<p><strong>Finding:</strong> the water stands at the bridge but almost
+no flow passes it.</p>
+<p><strong>Calculation:</strong>
+<code>max water depth at opening &gt; pond threshold</code> AND
+<code>max flow at opening &lt; flow threshold</code>.</p>
+<p><strong>Thresholds:</strong> -
+<code>Bridge: water at the opening deeper than (m)</code> — default
+<code>0.5</code>. - <code>... with max flow under (m³/s)</code> —
+default <code>0.05</code>.</p>
+<p><strong>Recommendation:</strong> check that the opening sits on the
+wadi bed, the line position over the channel, and the 2D bridge / linear
+structure settings.</p>
+<hr />
+<h3 id="no-2d-max-results-check">No 2D max results (Check)</h3>
+<p><strong>Finding:</strong> no 2D max results were found along the
+bridge line.</p>
+<p><strong>Recommendation:</strong> export the 2D max results with the
+bridges export (the Ruby script offers to do this via ICMExchange).</p>
+<hr />
+<h2 id="hydrograph-oscillation-what-counts-as-a-swing">Hydrograph
+oscillation (what counts as a swing)</h2>
+<p>The tool counts a swing whenever the hydrograph changes sign (crosses
+zero or reverses direction between two consecutive steps). The largest
+single step-to-step jump is reported too. A clean, well-converged
+hydrograph has near-zero swings outside the rising and falling
+limbs.</p>
+<hr />
+<h2 id="dem-sampling">DEM sampling</h2>
+<ul>
+<li>Supported formats: GeoTIFF (<code>.tif</code>, <code>.tiff</code>)
+and ASCII grid (<code>.asc</code>).</li>
+<li>Multiple DEMs: the tool stitches them, with the first DEM in the
+list winning where they overlap.</li>
+<li><code>.asc</code> files are converted once to a local tiled GeoTIFF
+cache (<code>%LOCALAPPDATA%\Musa_QAQC\dem_cache</code>) so repeated
+windowed reads stay fast (the raw <code>.asc</code> is scanned
+top-to-bottom for every read).</li>
+</ul>
+<hr />
+<h2 id="mesh-level-zone-handling">Mesh level zone handling</h2>
+<p>Four types are supported, matching ICM’s <code>level_type</code>
+field:</p>
+<table>
+<thead>
+<tr class="header">
+<th><code>level_type</code></th>
+<th>How the ground is computed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Level</code></td>
+<td>the fixed <code>level</code> value</td>
+</tr>
+<tr class="even">
+<td><code>Specify</code></td>
+<td>the per-vertex levels in <code>level_sections.elevation</code></td>
+</tr>
+<tr class="odd">
+<td><code>Raise</code> / <code>Lower</code></td>
+<td>DEM ground + <code>raise_by</code></td>
+</tr>
+<tr class="even">
+<td>anything else</td>
+<td>max DEM level under the polygon + <code>raise_by</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="files-the-tool-reads">Files the tool reads</h2>
+<p>From the exported folder (produced by
+<code>export_culvert_qa_inputs.rb</code>):</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>culverts.csv</code></td>
+<td>id, US/DS nodes, shape, width/height, barrels, inverts, length,
+point array</td>
+</tr>
+<tr class="even">
+<td><code>bridges.csv</code></td>
+<td>id, linear structure id, length, max/min flow, point array (X, Y, Z,
+opening per vertex)</td>
+</tr>
+<tr class="odd">
+<td><code>zones.csv</code></td>
+<td>polygon id, level type, raise, level, point array, per-vertex
+elevation</td>
+</tr>
+<tr class="even">
+<td><code>culvert_results.csv</code></td>
+<td>max depth / flow / velocity / surcharge / WL per culvert</td>
+</tr>
+<tr class="odd">
+<td><code>culvert_hydrographs.csv</code></td>
+<td>IN / OUT hydrograph per culvert with timestep in seconds</td>
+</tr>
+<tr class="even">
+<td><code>_2d/.../2D Zones.shp</code></td>
+<td>optional: 2D max results exported via ICMExchange, used for bridge
+water levels</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="report-structure">Report structure</h2>
+<p>The report is a single self-contained HTML file. No internet
+connection required to view it — all CSS, JS, and data are embedded.</p>
+<p>Sections:</p>
+<ol type="1">
+<li><strong>Header</strong> — filters, reviewer, export review</li>
+<li><strong>Overview map</strong> — every structure colored by issue
+level, click to jump</li>
+<li><strong>Culvert cards</strong> — one per culvert, with long section,
+cross section, table, findings, hydrograph</li>
+<li><strong>Bridge cards</strong> — one per bridge, with US and DS face
+sections and findings</li>
+</ol>
+</body>
+</html>
